@@ -120,6 +120,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
+  // Cron diario (vercel.json): consulta mínima para que Supabase no pause el proyecto.
+  // Sin PIN porque no devuelve datos, solo si la base responde.
+  if (req.method === 'GET' && valueFromQuery(req.query.ping) === '1') {
+    if (!supabase) return res.status(503).json({ ok: false })
+    const { error } = await supabase.from('feedback').select('id').limit(1)
+    return res.status(error ? 502 : 200).json({ ok: !error })
+  }
+
   if (req.method === 'GET') {
     if (!ADMIN_PIN) return res.status(503).json({ error: 'ADMIN_PIN no configurado' })
     if (!authorized(req)) return res.status(401).json({ error: 'PIN requerido' })
